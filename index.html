@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản lý quần áo</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f6fb;
+  margin: 0;
+  padding: 16px;
+  overflow-x: hidden;
+}
+
+.container {
+  background: #fff;
+  border-radius: 20px;
+  padding: 16px;
+  max-width: 100%;
+  margin: auto;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.gender {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.gender-box {
+  flex: 1;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.gender-box label {
+  font-weight: bold;
+}
+
+.gender-box input {
+  width: 100%;
+  border: none;
+  font-size: 18px;
+  outline: none;
+}
+
+.add {
+  width: 100%;
+  padding: 16px;
+  border-radius: 18px;
+  border: none;
+  background: #2563eb;
+  color: #fff;
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+  margin-bottom: 16px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.tag {
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: #f1f5f9;
+  font-weight: bold;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 60px 1fr 1fr 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.grid input {
+  width: 100%;
+  padding: 10px;
+  border-radius: 14px;
+  border: 2px solid #c7d7f5;
+  text-align: center;
+  font-size: 16px;
+}
+
+.fixed input {
+  background: #f3f4f6;
+}
+
+.delete {
+  margin-top: 16px;
+  width: 100%;
+  padding: 14px;
+  border-radius: 18px;
+  border: none;
+  background: #ef4444;
+  color: white;
+  font-size: 18px;
+}
+
+/* ===== POPUP ===== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.popup {
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+  width: 90%;
+  max-width: 320px;
+  text-align: center;
+}
+
+.popup-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.popup-buttons button {
+  flex: 1;
+  padding: 12px;
+  border-radius: 14px;
+  border: none;
+  font-size: 16px;
+}
+
+.btn-cancel {
+  background: #e5e7eb;
+}
+
+.btn-delete {
+  background: #ef4444;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Quản lý quần áo</h1>
+
+  <input id="search" class="input" placeholder="🔍 Tìm theo tên mẫu">
+  <input id="name" class="input" placeholder="Tên mẫu quần áo">
+
+  <div class="gender">
+    <div class="gender-box">
+      <label>Nam</label>
+      <input id="nam" type="number" value="0"
+        onfocus="if(this.value==0)this.value=''"
+        onblur="if(this.value==='')this.value=0">
+    </div>
+    <div class="gender-box">
+      <label>Nữ</label>
+      <input id="nu" type="number" value="0"
+        onfocus="if(this.value==0)this.value=''"
+        onblur="if(this.value==='')this.value=0">
+    </div>
+  </div>
+
+  <button class="add" onclick="addCard()">+ Thêm mẫu</button>
+  <div id="list"></div>
+</div>
+
+<!-- POPUP -->
+<div class="overlay" id="overlay" onclick="closePopup()">
+  <div class="popup" onclick="event.stopPropagation()">
+    <h3>Bạn có chắc?</h3>
+    <p>Mẫu này sẽ bị xóa vĩnh viễn</p>
+    <div class="popup-buttons">
+      <button class="btn-cancel" onclick="closePopup()">Hủy</button>
+      <button class="btn-delete" onclick="confirmDelete()">Xóa</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let deleteTarget = null;
+
+function addCard() {
+  const nameValue = document.getElementById('name').value.trim();
+  const namValue  = Number(document.getElementById('nam').value || 0);
+  const nuValue   = Number(document.getElementById('nu').value || 0);
+  if (!nameValue) return;
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.name = nameValue.toLowerCase();
+
+  card.innerHTML = `
+    <div class="card-header">
+      <span class="tag">${nameValue}</span>
+      <strong>Total: <span class="total">${namValue + nuValue}</span></strong>
+    </div>
+
+    <div class="grid">
+      <div></div>
+      <strong>Tổng</strong>
+      <strong>Còn hàng</strong>
+      <strong>Đang thuê</strong>
+
+      <strong>Nam</strong>
+      <div class="fixed">
+        <input type="number" value="${namValue}" oninput="updateBase(this)">
+      </div>
+      <input value="${namValue}" disabled>
+      <input type="number" value="0" oninput="rentChange(this)">
+
+      <strong>Nữ</strong>
+      <div class="fixed">
+        <input type="number" value="${nuValue}" oninput="updateBase(this)">
+      </div>
+      <input value="${nuValue}" disabled>
+      <input type="number" value="0" oninput="rentChange(this)">
+    </div>
+
+    <button class="delete" onclick="openPopup(this)">🗑 Xóa</button>
+  `;
+
+  document.getElementById('list').appendChild(card);
+
+  /* ===== FIX LỖI: RESET INPUT ===== */
+  document.getElementById('name').value = '';
+  document.getElementById('nam').value = 0;
+  document.getElementById('nu').value = 0;
+}
+
+/* ===== POPUP ===== */
+function openPopup(btn) {
+  deleteTarget = btn.closest('.card');
+  document.getElementById('overlay').style.display = 'flex';
+}
+
+function closePopup() {
+  deleteTarget = null;
+  document.getElementById('overlay').style.display = 'none';
+}
+
+function confirmDelete() {
+  if (deleteTarget) deleteTarget.remove();
+  closePopup();
+}
+
+/* ===== LOGIC CARD ===== */
+function rentChange(input) {
+  const grid = input.closest('.grid');
+  const inputs = grid.querySelectorAll('input');
+  const idx = [...inputs].indexOf(input);
+
+  const base = inputs[idx - 2];
+  const remain = inputs[idx - 1];
+
+  let rent = Number(input.value || 0);
+  if (rent > base.value) rent = base.value;
+  input.value = rent;
+
+  remain.value = base.value - rent;
+  updateTotal(input.closest('.card'));
+}
+
+function updateBase(input) {
+  const grid = input.closest('.grid');
+  const inputs = grid.querySelectorAll('input');
+  const idx = [...inputs].indexOf(input);
+
+  const remain = inputs[idx + 1];
+  const rent = inputs[idx + 2];
+
+  let base = Number(input.value || 0);
+  let r = Number(rent.value || 0);
+
+  if (r > base) {
+    r = base;
+    rent.value = base;
+  }
+
+  remain.value = base - r;
+  updateTotal(input.closest('.card'));
+}
+
+function updateTotal(card) {
+  let total = 0;
+  card.querySelectorAll('.fixed input').forEach(b => {
+    total += Number(b.value || 0);
+  });
+  card.querySelector('.total').innerText = total;
+}
+
+/* ===== SEARCH ===== */
+document.getElementById('search').addEventListener('input', function () {
+  const key = this.value.toLowerCase();
+  document.querySelectorAll('.card').forEach(card => {
+    card.style.display = card.dataset.name.includes(key) ? '' : 'none';
+  });
+});
+</script>
+
+</body>
+</html>
